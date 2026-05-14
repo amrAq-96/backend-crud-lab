@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test CRUD API</title>
+</head>
+<body>
+
+<h2>CRUD API Test</h2>
+
+<input type="hidden" id="docId">
+
+<input type="text" id="title" placeholder="Enter title">
+<br><br>
+
+<textarea id="content" placeholder="Enter content"></textarea>
+<br><br>
+
+<button onclick="createDocument()">Create</button>
+<button onclick="updateDocument()">Update</button>
+<button onclick="deleteDocument()">Delete</button>
+<button onclick="loadDocuments()">Load Documents</button>
+
+<h3>Result</h3>
+<pre id="result"></pre>
+
+<h3>Documents</h3>
+<div id="documents"></div>
+
+<script>
+const apiUrl = "http://localhost/writing-backend/documents.php";
+
+function createDocument() {
+    fetch(apiUrl, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            title: document.getElementById("title").value,
+            content: document.getElementById("content").value
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        showResult(data);
+        loadDocuments();
+    });
+}
+
+function loadDocuments() {
+    fetch(apiUrl)
+    .then(response => response.json())
+    .then(data => {
+        const documentsDiv = document.getElementById("documents");
+        documentsDiv.innerHTML = "";
+
+        data.forEach(doc => {
+            documentsDiv.innerHTML += `
+                <div style="border:1px solid #ccc; padding:10px; margin:10px;">
+                    <h4>${doc.title}</h4>
+                    <p>${doc.content}</p>
+                    <small>ID: ${doc.id}</small>
+                    <br><br>
+                    <button onclick="editDocument(${doc.id}, '${escapeText(doc.title)}', '${escapeText(doc.content)}')">
+                        Edit
+                    </button>
+                    <button onclick="deleteDocumentById(${doc.id})">
+                        Delete
+                    </button>
+                </div>
+            `;
+        });
+    });
+}
+
+function editDocument(id, title, content) {
+    document.getElementById("docId").value = id;
+    document.getElementById("title").value = title;
+    document.getElementById("content").value = content;
+}
+
+function updateDocument() {
+    fetch(apiUrl, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            id: document.getElementById("docId").value,
+            title: document.getElementById("title").value,
+            content: document.getElementById("content").value
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        showResult(data);
+        loadDocuments();
+    });
+}
+
+function deleteDocument() {
+    fetch(apiUrl, {
+        method: "DELETE",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            id: document.getElementById("docId").value
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        showResult(data);
+        loadDocuments();
+    });
+}
+
+function deleteDocumentById(id) {
+    fetch(apiUrl, {
+        method: "DELETE",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            id: id
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        showResult(data);
+        loadDocuments();
+    });
+}
+
+function showResult(data) {
+    document.getElementById("result").textContent = JSON.stringify(data, null, 2);
+}
+
+function escapeText(text) {
+    return text.replace(/'/g, "\\'");
+}
+
+loadDocuments();
+</script>
+
+</body>
+</html>
